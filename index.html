@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Celestial Archive</title>
+<link rel="shortcut icon" href="assets/images.jpeg" type="image/jpeg">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        gold: '#C9A84C',
+        'gold-light': '#E8C97A',
+        'cosmic-dark': '#080810',
+        'cosmic-mid': '#0D0C1A',
+        'cosmic-card': 'rgba(15,13,30,0.85)',
+      },
+      fontFamily: {
+        display: ['"Cinzel Decorative"', 'serif'],
+        heading: ['Cinzel', 'serif'],
+        body: ['"EB Garamond"', 'serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  /* ═══════════════════════════════════════════════════════════════
+     RESETS GLOBALES - Elimina espacios y define estilos base
+     ═══════════════════════════════════════════════════════════════ */
+  * { 
+    margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+  }
+
+  body { 
+    background: #080810; 
+    font-family: 'EB Garamond', serif; 
+    overflow-x: hidden; 
+    cursor: crosshair; 
+  }
+
+  canvas { 
+    position: fixed !important; 
+    top: 0; 
+    left: 0; 
+    z-index: 0; 
+    pointer-events: none; 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     SISTEMA DE PÁGINAS - Muestra u oculta secciones
+     ═══════════════════════════════════════════════════════════════ */
+  .page { 
+    display: none; 
+    position: relative; 
+    z-index: 10; 
+    min-height: 100vh; 
+  }
+
+  .page.active { 
+    display: block; 
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     TARJETAS DE VIDRIO - Efecto frosted glass con blur
+     ═══════════════════════════════════════════════════════════════ */
+  .glass-card {
+    background: rgba(12, 10, 28, 0.82);
+    border: 1px solid rgba(201,168,76,0.25);
+    backdrop-filter: blur(12px);
+    transition: all 0.4s ease;
+  }
+
+  .glass-card:hover {
+    border-color: rgba(201,168,76,0.6);
+    transform: translateY(-4px);
+    box-shadow: 0 0 40px rgba(201,168,76,0.15);
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     COLORES DE ÉNFASIS - Dorado y bordes
+     ═══════════════════════════════════════════════════════════════ */
+  .gold-text { 
+    color: #C9A84C; 
+  }
+
+  .gold-border { 
+    border-color: rgba(201,168,76,0.4); 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     BOTÓN PRINCIPAL - Con gradiente animado
+     ═══════════════════════════════════════════════════════════════ */
+  .btn-gold {
+    background: linear-gradient(135deg, #C9A84C, #E8C97A, #C9A84C);
+    background-size: 200% auto;
+    color: #080810;
+    font-family: 'Cinzel', serif;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    transition: all 0.4s ease;
+    border: none;
+    cursor: pointer;
+  }
+
+  .btn-gold:hover { 
+    background-position: right center; 
+    box-shadow: 0 0 30px rgba(201,168,76,0.4); 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     BOTÓN CONTORNO - Para navegación secundaria
+     ═══════════════════════════════════════════════════════════════ */
+  .btn-outline {
+    border: 1px solid rgba(201,168,76,0.5);
+    color: #C9A84C;
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.08em;
+    background: transparent;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+
+  .btn-outline:hover { 
+    background: rgba(201,168,76,0.1); 
+    border-color: #C9A84C; 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     ENLACES DE NAVEGACIÓN - En la barra superior
+     ═══════════════════════════════════════════════════════════════ */
+  .nav-link {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.6);
+    transition: color 0.3s;
+    cursor: pointer;
+  }
+
+  .nav-link:hover, .nav-link.active { 
+    color: #C9A84C; 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     LÍNEA DIVISORA - Con gradiente decorativo
+     ═══════════════════════════════════════════════════════════════ */
+  .divider { 
+    height: 1px; 
+    background: linear-gradient(90deg, transparent, rgba(201,168,76,0.4), transparent); 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     BARRA DE ESTADÍSTICAS - Animada con gradiente
+     ═══════════════════════════════════════════════════════════════ */
+  .stat-bar-fill { 
+    height: 100%; 
+    background: linear-gradient(90deg, #C9A84C, #E8C97A);
+    border-radius: 9999px;
+    transition: width 1.2s ease;
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     TARJETA DE SIGNO - Individual del zodíaco
+     ═══════════════════════════════════════════════════════════════ */
+  .sign-card {
+    background: rgba(12,10,28,0.8);
+    border: 1px solid rgba(201,168,76,0.2);
+    transition: all 0.35s ease;
+    cursor: pointer;
+  }
+
+  .sign-card:hover {
+    border-color: rgba(201,168,76,0.6);
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 20px 60px rgba(201,168,76,0.15);
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     PARTÍCULAS DE EXPLOSIÓN - Para efectos de click
+     ═══════════════════════════════════════════════════════════════ */
+  .particle-burst { 
+    position: fixed; 
+    pointer-events: none; 
+    z-index: 9999; 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     ANIMACIÓN: Entrada suave
+     ═══════════════════════════════════════════════════════════════ */
+  @keyframes fadeIn { 
+    from { 
+      opacity: 0; 
+      transform: translateY(20px); 
+    } 
+    to { 
+      opacity: 1; 
+      transform: translateY(0); 
+    } 
+  }
+
+  .fade-in { 
+    animation: fadeIn 0.7s ease forwards; 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     ANIMACIÓN: Destello parpadeante
+     ═══════════════════════════════════════════════════════════════ */
+  @keyframes shimmer { 
+    0%,100% { 
+      opacity: 0.6; 
+    } 
+    50% { 
+      opacity: 1; 
+    } 
+  }
+
+  .shimmer { 
+    animation: shimmer 3s ease-in-out infinite; 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     CONTENEDOR DE SCROLL - Posicionado por encima del canvas
+     ═══════════════════════════════════════════════════════════════ */
+  .scroll-content { 
+    position: relative; 
+    z-index: 10; 
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════
+     PERSONALIZACIÓN DE SCROLLBAR
+     ═══════════════════════════════════════════════════════════════ */
+  ::-webkit-scrollbar { 
+    width: 4px; 
+  }
+
+  ::-webkit-scrollbar-track { 
+    background: #080810; 
+  }
+
+  ::-webkit-scrollbar-thumb { 
+    background: rgba(201,168,76,0.4); 
+    border-radius: 2px; 
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ NAV ═══════════════════ -->
+<nav class="fixed top-0 w-full z-50 flex items-center justify-between px-8 py-4" style="background:rgba(8,8,16,0.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(201,168,76,0.1)">
+  <span class="font-display text-gold text-lg cursor-pointer" onclick="showPage('home')">Celestial Archive</span>
+  <div class="flex gap-8">
+    <span class="nav-link" onclick="showPage('home')">Inicio</span>
+    <span class="nav-link" onclick="showPage('signs')">Signos</span>
+    <span class="nav-link" onclick="showPage('creator')">Sobre la pagina</span>
+  </div>
+</nav>
+
+<!-- ═══════════════════ PAGE: HOME ═══════════════════ -->
+<div id="page-home" class="page active scroll-content pt-24 pb-16 px-6">
+  <div class="max-w-6xl mx-auto">
+
+    <!-- Hero -->
+    <div class="text-center py-16 fade-in">
+      <p class="font-heading text-xs tracking-widest text-gold mb-6 shimmer">✦ LAS ESTRELLAS AGUARDAN ✦</p>
+      <h1 class="font-display text-6xl md:text-8xl text-white leading-tight mb-4">
+        Alinéate con lo<br><em class="text-gold">Infinito</em>
+      </h1>
+      <p class="font-body text-lg text-white/50 max-w-xl mx-auto mt-6 leading-relaxed">
+        El cosmos guarda los secretos de tu existencia. Ingresa tu fecha de nacimiento para revelar los misterios que las estrellas han tejido para ti.
+      </p>
+    </div>
+
+    <!-- Birth Form -->
+    <div class="glass-card rounded-2xl p-8 max-w-lg mx-auto mb-20 fade-in">
+      <h2 class="font-heading text-sm tracking-widest text-gold mb-6 text-center">REVELAR MI DESTINO</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="font-heading text-xs tracking-wider text-white/50 block mb-2">FECHA DE NACIMIENTO</label>
+          <input type="date" id="birthdate" class="w-full bg-white/5 border border-gold/20 rounded-lg px-4 py-3 text-white font-body focus:outline-none focus:border-gold/60 transition-colors" style="color-scheme:dark"/>
+        </div>
+        <div>
+          <label class="font-heading text-xs tracking-wider text-white/50 block mb-2">HORA DE NACIMIENTO <span class="text-white/30">(OPCIONAL)</span></label>
+          <input type="time" id="birthtime" class="w-full bg-white/5 border border-gold/20 rounded-lg px-4 py-3 text-white font-body focus:outline-none focus:border-gold/60 transition-colors" style="color-scheme:dark"/>
+        </div>
+      </div>
+      <button onclick="revealFate()" class="btn-gold w-full py-4 rounded-xl mt-6 text-sm tracking-widest">
+        ✦ REVELAR MI DESTINO ✦
+      </button>
+    </div>
+
+    <!-- Three Cards -->
+    <div class="grid md:grid-cols-3 gap-6 mb-16">
+      <div class="glass-card rounded-2xl p-8 text-center cursor-pointer" onclick="showPage('home')">
+        <div class="text-4xl mb-4">🌌</div>
+        <h3 class="font-heading text-gold text-sm tracking-wider mb-3">INICIO</h3>
+        <p class="font-body text-white/50 text-sm leading-relaxed">Regresa al portal cósmico y comienza tu viaje desde el principio.</p>
+        <div class="divider mt-6"></div>
+        <span class="font-heading text-xs text-gold/60 mt-4 block tracking-widest">↩ VOLVER AL ORIGEN</span>
+      </div>
+      <div class="glass-card rounded-2xl p-8 text-center cursor-pointer" onclick="showPage('signs')">
+        <div class="text-4xl mb-4">⭐</div>
+        <h3 class="font-heading text-gold text-sm tracking-wider mb-3">LOS DOCE SIGNOS</h3>
+        <p class="font-body text-white/50 text-sm leading-relaxed">Explora el zodíaco completo. Cada signo guarda una historia única escrita en las estrellas.</p>
+        <div class="divider mt-6"></div>
+        <span class="font-heading text-xs text-gold/60 mt-4 block tracking-widest">→ EXPLORAR EL ZODÍACO</span>
+      </div>
+      <div class="glass-card rounded-2xl p-8 text-center cursor-pointer" onclick="showPage('creator')">
+        <div class="text-4xl mb-4">🔭</div>
+        <h3 class="font-heading text-gold text-sm tracking-wider mb-3">¿Qué es?</h3>
+        <p class="font-body text-white/50 text-sm leading-relaxed">Conoce la importancia, y la razón de leer todo el contenido ofrecido por el Archivo Celestial.</p>
+        <div class="divider mt-6"></div>
+        <span class="font-heading text-xs text-gold/60 mt-4 block tracking-widest">→ CONOCE MAS DE LA PÁGINA</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <p class="font-heading text-xs tracking-widest text-white/20 text-center mt-6">© 2024 CELESTIAL ARCHIVE · TODOS LOS CUERPOS CELESTES RESERVADOS</p>
+  </div>
+</div>
+
+<!-- ═══════════════════ PAGE: SIGNS ═══════════════════ -->
+<div id="page-signs" class="page scroll-content pt-24 pb-16 px-6">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center py-12 fade-in">
+      <p class="font-heading text-xs tracking-widest text-gold mb-4 shimmer">✦ EL ZODÍACO COMPLETO ✦</p>
+      <h2 class="font-display text-4xl md:text-6xl text-white mb-4">Los Doce <em class="text-gold">Signos</em></h2>
+      <p class="font-body text-white/40 max-w-md mx-auto">Cada constelación lleva consigo un destino. ¿Cuál es el tuyo?</p>
+    </div>
+    <div class="divider mb-10"></div>
+    <div id="signs-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-10"></div>
+    <div class="text-center">
+      <button onclick="showPage('home')" class="btn-outline px-8 py-3 rounded-full text-xs tracking-widest">← REGRESAR AL INICIO</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ PAGE: SIGN DETAIL ═══════════════════ -->
+<div id="page-sign-detail" class="page scroll-content pt-24 pb-16 px-6">
+  <div class="max-w-5xl mx-auto" id="sign-detail-content"></div>
+</div>
+
+<!-- ═══════════════════ PAGE: CREATOR ═══════════════════ -->
+<div id="page-creator" class="page scroll-content pt-24 pb-16 px-6">
+  <div class="max-w-4xl mx-auto">
+    <div class="text-center py-12">
+      <p class="font-heading text-xs tracking-widest text-gold mb-4 shimmer">✦ DETRÁS DEL TELESCOPIO ✦</p>
+      <h2 class="font-display text-4xl md:text-5xl text-white mb-4">La <em class="text-gold">página</em></h2>
+    </div>
+    <div class="divider mb-12"></div>
+    <div class="glass-card rounded-2xl p-10 mb-8">
+      <div class="flex flex-col md:flex-row gap-10 items-start">
+        <div class="w-32 h-32 rounded-full border-2 border-gold/40 flex items-center justify-center text-5xl flex-shrink-0 mx-auto md:mx-0" style="background:rgba(201,168,76,0.08)">🔭</div>
+        <div>
+          <h3 class="font-heading text-gold text-xl tracking-wide mb-1">Celestial Archive</h3>
+          <p class="font-body text-white/40 text-sm mb-4 tracking-widest">ASTRÓLOGIA DIGITAL · ARQUITECTO DEL COSMOS</p>
+          <div class="divider mb-4"></div>
+          <p class="font-body text-white/70 leading-relaxed text-lg mb-4">
+           Leer los horóscopos de cada signo puede ser importante porque brinda un espacio de reflexión personal y orientación emocional en la vida cotidiana. A través de ellos, muchas personas encuentran una forma de anticiparse a situaciones, comprender mejor sus sentimientos y tomar decisiones con mayor seguridad. Además, los horóscopos pueden servir como una guía simbólica que ayuda a identificar fortalezas, debilidades y oportunidades en distintos aspectos como el amor, el estudio o el trabajo.
+          </p>
+          <p class="font-body text-white/50 leading-relaxed">
+            Este proyecto es mi carta de amor a las estrellas, construido línea a línea con la misma meticulosidad con que los astrólogos de antaño trazaban sus cartas natales. -Juan Moreno
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4 mb-10">
+      <div class="glass-card rounded-xl p-6 text-center">
+        <div class="text-3xl mb-2">♓</div>
+        <p class="font-heading text-gold text-xs tracking-widest mb-1">SIGNO ACUTATICO</p>
+        <p class="font-body text-white text-lg">Piscis</p>
+      </div>
+      <div class="glass-card rounded-xl p-6 text-center">
+        <div class="text-3xl mb-2">🪐</div>
+        <p class="font-heading text-gold text-xs tracking-widest mb-1">PLANETA GUÍA</p>
+        <p class="font-body text-white text-lg">Neptuno</p>
+      </div>
+      <div class="glass-card rounded-xl p-6 text-center">
+        <div class="text-3xl mb-2">💧</div>
+        <p class="font-heading text-gold text-xs tracking-widest mb-1">ELEMENTO</p>
+        <p class="font-body text-white text-lg">Agua</p>
+      </div>
+    </div>
+    <div class="text-center">
+      <button onclick="showPage('home')" class="btn-outline px-8 py-3 rounded-full text-xs tracking-widest">← REGRESAR AL INICIO</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     DATOS DEL ZODIACO
+     Array con información completa de los 12 signos zodiacales:
+     - nombre, emoji, fechas
+     - elemento, modalidad, planeta regente, número de suerte
+     - descripción, predicción diaria, estadísticas
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  const SIGNS = [
+  { name:'Aries', emoji:'♈', dates:'21 Mar – 19 Abr', element:'Fuego', modality:'Cardinal', ruler:'Marte', lucky:9, color:'Rojo Escarlata', animal:'El Carnero',
+    desc:'Aries es el pionero del zodíaco, ardiente e impulsivo. Gobernado por Marte, porta la llama de la iniciativa y el coraje. Su energía es la del amanecer: cruda, poderosa y llena de posibilidades.',
+    prediction:'Hoy el cosmos amplifica tu determinación. Una oportunidad inesperada requiere acción inmediata. Confía en tu instinto; las estrellas favorecen al valiente.',
+    stats:{ liderazgo:90, pasion:88, coraje:95, paciencia:35, intuicion:55, creatividad:70 } },
+  { name:'Tauro', emoji:'♉', dates:'20 Abr – 20 May', element:'Tierra', modality:'Fijo', ruler:'Venus', lucky:6, color:'Verde Esmeralda', animal:'El Toro',
+    desc:'Tauro posee una fuerza serena e inquebrantable. Gobernado por Venus, aprecia la belleza, el lujo y la estabilidad. Su paciencia es legendaria y su lealtad, absoluta.',
+    prediction:'Venus ilumina tu camino financiero hoy. Tiempo propicio para inversiones y para disfrutar los placeres simples. La tierra bajo tus pies es sólida.',
+    stats:{ liderazgo:60, pasion:72, coraje:65, paciencia:95, intuicion:68, creatividad:75 } },
+  { name:'Géminis', emoji:'♊', dates:'21 May – 20 Jun', element:'Aire', modality:'Mutable', ruler:'Mercurio', lucky:5, color:'Amarillo Dorado', animal:'Los Gemelos',
+    desc:'Géminis es la dualidad hecha forma: brillante, curioso y eternamente adaptable. Mercurio les dota de una mente veloz capaz de ver todos los ángulos de la realidad.',
+    prediction:'Mercurio activa tu mente hoy con múltiples mensajes del universo. Filtra el ruido y escucha la señal clara. Una conversación cambia tu perspectiva.',
+    stats:{ liderazgo:68, pasion:65, coraje:70, paciencia:40, intuicion:80, creatividad:92 } },
+  { name:'Cáncer', emoji:'♋', dates:'21 Jun – 22 Jul', element:'Agua', modality:'Cardinal', ruler:'Luna', lucky:2, color:'Plata Lunar', animal:'El Cangrejo',
+    desc:'Cáncer es el guardián del alma del zodíaco. Profundamente intuitivo y sensible, la Luna moldea sus mareas emocionales con una intensidad que pocos comprenden.',
+    prediction:'La Luna llena ilumina tus vínculos más profundos. Alguien cercano necesita tu escucha. Tu intuición alcanza hoy su pico más alto del mes.',
+    stats:{ liderazgo:58, pasion:85, coraje:55, paciencia:78, intuicion:95, creatividad:80 } },
+  { name:'Leo', emoji:'♌', dates:'23 Jul – 22 Ago', element:'Fuego', modality:'Fijo', ruler:'Sol', lucky:1, color:'Dorado Solar', animal:'El León',
+    desc:'Leo lleva la corona del zodíaco con gracia natural. El Sol como regente les concede una presencia magnética e irresistible. Nacieron para brillar y para inspirar.',
+    prediction:'El Sol te corona con fuerza creativa excepcional. Hoy es tu día para liderar, crear y ser visto. El universo te aplaude; no te quedes en la sombra.',
+    stats:{ liderazgo:95, pasion:90, coraje:88, paciencia:45, intuicion:65, creatividad:85 } },
+  { name:'Virgo', emoji:'♍', dates:'23 Ago – 22 Sep', element:'Tierra', modality:'Mutable', ruler:'Mercurio', lucky:6, color:'Verde Salvia', animal:'La Virgen',
+    desc:'Virgo posee una mente analítica de precisión casi sobrenatural. Su devoción al detalle y al servicio los convierte en los arquitectos silenciosos del mundo.',
+    prediction:'Mercurio afina tu mente analítica hoy. Un problema que parecía sin solución revela su patrón oculto. Tu método meticuloso es tu mayor poder.',
+    stats:{ liderazgo:62, pasion:60, coraje:65, paciencia:90, intuicion:75, creatividad:70 } },
+  { name:'Libra', emoji:'♎', dates:'23 Sep – 22 Oct', element:'Aire', modality:'Cardinal', ruler:'Venus', lucky:7, color:'Azul Celeste', animal:'Las Balanzas',
+    desc:'Libra es el eterno buscador del equilibrio perfecto. Venus les regala un gusto exquisito y una diplomacia natural que transforma conflictos en armonía.',
+    prediction:'Venus armoniza tus relaciones hoy. Una decisión pendiente encuentra su balance. Confía en tu sentido innato de la justicia; el cosmos está de tu lado.',
+    stats:{ liderazgo:70, pasion:75, coraje:60, paciencia:80, intuicion:78, creatividad:85 } },
+  { name:'Escorpio', emoji:'♏', dates:'23 Oct – 21 Nov', element:'Agua', modality:'Fijo', ruler:'Plutón', lucky:8, color:'Carmesí', animal:'El Águila',
+    desc:'Escorpio habita las profundidades donde otros no se atreven a mirar. Plutón les da el poder de la transformación: mueren y renacen eternamente más fuertes.',
+    prediction:'Plutón activa tu instinto de transformación hoy. Una verdad oculta sale a la luz. No temas la intensidad; es la forja donde se templan los grandes.',
+    stats:{ liderazgo:82, pasion:98, coraje:90, paciencia:60, intuicion:95, creatividad:78 } },
+  { name:'Sagitario', emoji:'♐', dates:'22 Nov – 21 Dic', element:'Fuego', modality:'Mutable', ruler:'Júpiter', lucky:3, color:'Púrpura Real', animal:'El Centauro',
+    desc:'Sagitario es el filósofo aventurero del zodíaco. Júpiter expande su visión del mundo hasta los horizontes más lejanos. Su flecha apunta siempre hacia la verdad.',
+    prediction:'Júpiter expande tu horizonte con una revelación filosófica. Una viaje, físico o mental, abre nuevas posibilidades. El arquero siempre encuentra su blanco.',
+    stats:{ liderazgo:75, pasion:80, coraje:88, paciencia:40, intuicion:72, creatividad:82 } },
+  { name:'Capricornio', emoji:'♑', dates:'22 Dic – 19 Ene', element:'Tierra', modality:'Cardinal', ruler:'Saturno', lucky:4, color:'Gris Acero', animal:'La Cabra',
+    desc:'Capricornio escala montañas que otros ni siquiera ven. Saturno les forja con disciplina de hierro y una ambición que no conoce límites. El tiempo es su aliado.',
+    prediction:'Saturno te otorga claridad estratégica hoy. Un proyecto de largo aliento da señales de maduración. Tu paciencia y disciplina están a punto de ser recompensadas.',
+    stats:{ liderazgo:88, pasion:65, coraje:80, paciencia:95, intuicion:68, creatividad:62 } },
+  { name:'Acuario', emoji:'♒', dates:'20 Ene – 18 Feb', element:'Aire', modality:'Fijo', ruler:'Urano', lucky:11, color:'Azul Eléctrico', animal:'El Aguador',
+    desc:'Acuario ve el futuro con una claridad que el presente aún no puede contener. Urano los hace portadores de ideas revolucionarias que cambian el mundo.',
+    prediction:'Urano despierta tu mente visionaria con una idea que adelanta décadas. Comparte tu visión hoy; encontrarás almas gemelas que comprenden tu frecuencia.',
+    stats:{ liderazgo:75, pasion:65, coraje:78, paciencia:55, intuicion:85, creatividad:98 } },
+  { name:'Piscis', emoji:'♓', dates:'19 Feb – 20 Mar', element:'Agua', modality:'Mutable', ruler:'Neptuno', lucky:7, color:'Violeta Místico', animal:'Los Peces',
+    desc:'Piscis es el místico que flota entre mundos. Neptuno disuelve las barreras de la realidad, convirtiendo a Piscis en antenas del cosmos que captan lo que otros no pueden sentir.',
+    prediction:'Neptuno eleva tu percepción espiritual hoy al máximo. Un sueño o presentimiento lleva un mensaje importante. Tu compasión es tu poder más grande.',
+    stats:{ liderazgo:50, pasion:88, coraje:55, paciencia:82, intuicion:98, creatividad:95 } },
+];
+
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     SISTEMA DE NAVEGACIÓN DE PÁGINAS
+     Controla qué página se muestra y oculta al hacer clic en los menús
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  function showPage(id) {
+    // Elimina la clase 'active' de todas las páginas
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+
+    // Agrega la clase 'active' a la página seleccionada
+    document.getElementById('page-' + id).classList.add('active');
+
+    // Vuelve al inicio de la página
+    window.scrollTo(0, 0);
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     CONSTRUIR GRILLA DE SIGNOS
+     Genera las tarjetas HTML de los 12 signos para la página "Signos"
+     Cada tarjeta es clickeable para ver más detalles
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  function buildSignsGrid() {
+    // Obtiene el elemento contenedor
+    const grid = document.getElementById('signs-grid');
+ 
+    // Mapea cada signo a una tarjeta HTML y las une
+    grid.innerHTML = SIGNS.map((s, i) => `
+      <div class="sign-card rounded-2xl p-6 text-center" onclick="showSignDetail(${i})">
+        <div class="text-4xl mb-3">${s.emoji}</div>
+        <h3 class="font-heading text-gold text-sm tracking-wide mb-1">${s.name.toUpperCase()}</h3>
+        <p class="font-body text-white/40 text-xs">${s.dates}</p>
+        <div class="divider mt-4 mb-3"></div>
+        <span class="font-heading text-xs text-white/30 tracking-widest">${s.element} · ${s.modality}</span>
+      </div>
+    `).join('');
+  }
+ 
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     MOSTRAR DETALLE DEL SIGNO
+     Genera la página completa de un signo con: descripción, predicción,
+     estadísticas y datos adicionales (planeta, número de suerte, color, animal)
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  function showSignDetail(idx) {
+    // Obtiene el objeto del signo usando el índice
+    const s = SIGNS[idx];
+
+    // Convierte las estadísticas en pares [nombre, valor]
+    const stats = Object.entries(s.stats);
+
+    // Genera las barras de progreso para cada estadística
+    const statBars = stats.map(([k, v]) => `
+      <div class="mb-3">
+        <div class="flex justify-between mb-1">
+          <span class="font-heading text-xs text-white/50 tracking-wider">${k.toUpperCase()}</span>
+          <span class="font-heading text-xs text-gold">${v}</span>
+        </div>
+        <div class="h-1.5 rounded-full" style="background:rgba(255,255,255,0.08)">
+          <div class="stat-bar-fill rounded-full" style="width:0%;height:100%" data-target="${v}"></div>
+        </div>
+      </div>
+    `).join('');
+
+    // Inserta el contenido HTML completo del signo
+    document.getElementById('sign-detail-content').innerHTML = `
+      <div class="fade-in">
+        <div class="text-center py-10">
+          <div class="text-7xl mb-4">${s.emoji}</div>
+          <p class="font-heading text-xs tracking-widest text-gold mb-2 shimmer">✦ ORÁCULO DIARIO ✦</p>
+          <h2 class="font-display text-5xl md:text-7xl text-white mb-2">${s.name}</h2>
+          <p class="font-body text-white/40 italic text-lg">${s.dates}</p>
+        </div>
+        <div class="divider mb-10"></div>
+
+        <div class="grid md:grid-cols-2 gap-8 mb-10">
+          <div>
+            <div class="glass-card rounded-2xl p-8 mb-6">
+              <h3 class="font-heading text-gold text-xs tracking-widest mb-4">✦ DESCRIPCIÓN DEL SIGNO</h3>
+              <p class="font-body text-white/70 leading-relaxed text-lg">${s.desc}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8">
+              <h3 class="font-heading text-gold text-xs tracking-widest mb-4">✦ PREDICCIÓN DE HOY</h3>
+              <p class="font-body text-white/70 leading-relaxed italic">${s.prediction}</p>
+            </div>
+          </div>
+          <div>
+            <div class="glass-card rounded-2xl p-8 mb-6">
+              <h3 class="font-heading text-gold text-xs tracking-widest mb-5">✦ ESTADÍSTICAS CÓSMICAS</h3>
+              ${statBars}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+          <div class="glass-card rounded-xl p-5 text-center">
+            <p class="font-heading text-gold/60 text-xs tracking-widest mb-1">PLANETA REGENTE</p>
+            <p class="font-body text-white text-lg">${s.ruler}</p>
+          </div>
+          <div class="glass-card rounded-xl p-5 text-center">
+            <p class="font-heading text-gold/60 text-xs tracking-widest mb-1">NÚMERO DE SUERTE</p>
+            <p class="font-body text-white text-3xl font-bold">${s.lucky}</p>
+          </div>
+          <div class="glass-card rounded-xl p-5 text-center">
+            <p class="font-heading text-gold/60 text-xs tracking-widest mb-1">COLOR DEL ALMA</p>
+            <p class="font-body text-white text-lg">${s.color}</p>
+          </div>
+          <div class="glass-card rounded-xl p-5 text-center">
+            <p class="font-heading text-gold/60 text-xs tracking-widest mb-1">ANIMAL ESPIRITUAL</p>
+            <p class="font-body text-white text-lg">${s.animal}</p>
+          </div>
+        </div>
+
+        <div class="flex gap-4 justify-center">
+          <button onclick="showPage('signs')" class="btn-outline px-8 py-3 rounded-full text-xs tracking-widest">← TODOS LOS SIGNOS</button>
+          <button onclick="showPage('home')" class="btn-outline px-8 py-3 rounded-full text-xs tracking-widest">↩ INICIO</button>
+        </div>
+      </div>
+    `;
+
+    // Muestra la página de detalle
+    showPage('sign-detail');
+
+    // Anima las barras con un pequeño retraso
+    setTimeout(() => {
+      document.querySelectorAll('.stat-bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.target + '%';
+      });
+    }, 200);
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     REVELAR DESTINO
+     Calcula el signo zodiacal basado en la fecha de nacimiento ingresada
+     Usa rangos de fechas para determinar qué signo corresponde
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  function revealFate() {
+    // Obtiene la fecha ingresada en el formulario
+    const d = document.getElementById('birthdate').value;
+
+    // Valida que haya una fecha ingresada
+    if (!d) {
+      alert('Por favor ingresa tu fecha de nacimiento.');
+      return;
+    }
+
+    // Extrae el mes y día de la fecha (formato YYYY-MM-DD)
+    const month = parseInt(d.split('-')[1]);
+    const day = parseInt(d.split('-')[2]);
+    let idx = 0;
+
+    // Rangos de fechas para cada signo zodiacal [mes, día de inicio]
+    const ranges = [
+      [3, 21], [4, 20], [5, 21], [6, 21], [7, 23], [8, 23],
+      [9, 23], [10, 23], [11, 22], [12, 22], [1, 20], [2, 19], [3, 20]
+    ];
+
+    // Busca el signo que coincida con la fecha de nacimiento
+    for (let i = 0; i < 12; i++) {
+      const [m, d2] = ranges[i];        // Mes y día del signo actual
+      const [m2, d3] = ranges[i + 1];   // Mes y día del siguiente signo
+
+      // Verifica si la fecha cae dentro de este rango
+      if ((month === m && day >= d2) || (month === m2 && day < d3)) {
+        idx = i;
+        break;
+      }
+    }
+
+    // Muestra el signo encontrado
+    showSignDetail(idx);
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     FONDO ANIMADO CON P5.JS
+     Crea un cielo estrellado con:
+     - 220 estrellas que se mueven suavemente
+     - Conexiones de líneas entre estrellas cercanas
+     - Efecto de partículas que explotan al hacer click
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  new p5(function(p) {
+    // Configuración del número de estrellas
+    const STAR_COUNT = 220;
+    let stars = [];      // Array de estrellas
+    let bursts = [];     // Array de partículas de explosión
+
+    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+       CLASE: Estrella
+       Propiedades: posición, tamaño, velocidad, opacidad, parpadeo
+       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    class Star {
+      constructor() {
+        this.reset(true);
+      }
+
+      reset(init = false) {
+        // Posición: si es inicial en toda la pantalla, si no en los bordes
+        this.x = p.random(p.width);
+        this.y = init ? p.random(p.height) : (Math.random() < 0.5 ? -5 : p.height + 5);
+
+        this.size = p.random(0.4, 2.8);           // Tamaño variable
+        this.speed = p.random(0.04, 0.28);        // Velocidad de movimiento
+        this.alpha = p.random(50, 200);           // Opacidad inicial
+        this.dir = p.random(p.TWO_PI);            // Dirección de movimiento
+        this.pulse = p.random(p.TWO_PI);          // Fase de parpadeo
+        this.pulseSpeed = p.random(0.008, 0.035); // Velocidad de parpadeo
+      }
+
+      update() {
+        // Movimiento basado en dirección y velocidad
+        this.x += Math.cos(this.dir) * this.speed;
+        this.y += Math.sin(this.dir) * this.speed;
+
+        // Actualiza la fase de parpadeo
+        this.pulse += this.pulseSpeed;
+
+        // Recicla estrellas que salen de pantalla
+        if (this.x < -10) this.x = p.width + 10;
+        if (this.x > p.width + 10) this.x = -10;
+        if (this.y < -10) this.y = p.height + 10;
+        if (this.y > p.height + 10) this.y = -10;
+      }
+
+      draw() {
+        // Opacidad animada con efecto de parpadeo
+        const a = this.alpha + Math.sin(this.pulse) * 45;
+
+        // Color blanco cálido con opacidad variable
+        p.fill(255, 240, 200, p.constrain(a, 0, 255));
+        p.noStroke();
+
+        // Dibuja como círculo
+        p.ellipse(this.x, this.y, this.size, this.size);
+      }
+    }
+
+    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+       CLASE: Partícula de Explosión
+       Se crea al hacer click, viaja en línea recta con gravedad
+       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    class BurstParticle {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+
+        // Dirección aleatoria
+        const angle = p.random(p.TWO_PI);
+        const speed = p.random(1, 6);
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+
+        this.life = 255;            // Opacidad inicial
+        this.decay = p.random(4, 10); // Velocidad de desvanecimiento
+        this.size = p.random(2, 6);   // Tamaño variable
+
+        // Paleta de colores para las partículas
+        const palettes = [
+          
+          [255, 220, 80],   // Amarillo
+          [255, 215, 0],   // Dorado
+          
+          
+        ];
+        this.col = p.random(palettes);
+      }
+
+      update() {
+        // Movimiento
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Aplicar gravedad
+        this.vy += 0.12;
+
+        // Desvanecimiento progresivo
+        this.life -= this.decay;
+
+        // Se achica gradualmente
+        this.size *= 0.96;
+      }
+
+      draw() {
+        // Color con opacidad dinámica
+        p.fill(this.col[0], this.col[1], this.col[2], this.life);
+        p.noStroke();
+
+        // Dibuja como círculo
+        p.ellipse(this.x, this.y, this.size, this.size);
+      }
+
+      isDead() {
+        // Retorna true si la partícula debe ser eliminada
+        return this.life <= 0;
+      }
+    }
+
+    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+       INICIALIZACIÓN DE P5.JS
+       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    p.setup = function() {
+      // Crea canvas del tamaño de la pantalla
+      const cnv = p.createCanvas(p.windowWidth, p.windowHeight);
+      cnv.position(0, 0);
+      cnv.style('position', 'fixed');
+      cnv.style('z-index', '0');
+      cnv.style('pointer-events', 'none');
+
+      // Crea las estrellas iniciales
+      for (let i = 0; i < STAR_COUNT; i++) {
+        stars.push(new Star());
+      }
+    };
+
+    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+       FUNCIÓN DE RENDERIZADO (cada frame)
+       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    p.draw = function() {
+      // Fondo muy oscuro cósmico con transparencia
+      p.background(6, 5, 14, 32);
+
+      // Actualiza y dibuja cada estrella
+      stars.forEach(s => {
+        s.update();
+        s.draw();
+      });
+
+      // Dibuja líneas de conexión entre estrellas cercanas
+      p.strokeWeight(0.5);
+      for (let i = 0; i < stars.length; i++) {
+        for (let j = i + 1; j < stars.length; j++) {
+          // Calcula distancia entre estrellas
+          const d = p.dist(stars[i].x, stars[i].y, stars[j].x, stars[j].y);
+
+          // Si están cercanas (menos de 75 px), dibuja línea de conexión en dorado
+          if (d < 75) {
+            p.stroke(201, 168, 76, p.map(d, 0, 75, 22, 0));
+            p.line(stars[i].x, stars[i].y, stars[j].x, stars[j].y);
+          }
+        }
+      }
+
+      // Actualiza y dibuja las partículas de explosión
+      bursts = bursts.filter(b => !b.isDead());  // Elimina partículas muertas
+      bursts.forEach(b => {
+        b.update();
+        b.draw();
+      });
+    };
+
+    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+       AJUSTE DE RESPONSIVIDAD
+       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    p.windowResized = function() {
+      p.resizeCanvas(p.windowWidth, p.windowHeight);
+    };
+
+    /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+       FUNCIÓN DE EXPLOSIÓN (accesible globalmente)
+       - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+    window.triggerBurst = function(x, y) {
+      // Crea 55 partículas en la posición del click
+      for (let i = 0; i < 55; i++) {
+        bursts.push(new BurstParticle(x, y));
+      }
+    };
+  });
+
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     EFECTO DE EXPLOSIÓN AL HACER CLICK
+     Dispara partículas coloridas en la posición del cursor
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  document.addEventListener('click', function(e) {
+    // Ejecuta la explosión en las coordenadas del click
+    if (window.triggerBurst) {
+      triggerBurst(e.clientX, e.clientY);
+    }
+  });
+
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     INICIALIZACIÓN
+     Construye la grilla de signos cuando carga la página
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  buildSignsGrid();
+</script>
+</body>
+</html>
